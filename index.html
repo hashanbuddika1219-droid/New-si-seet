@@ -42,6 +42,7 @@ td.g{font-weight:800;font-size:12px;letter-spacing:-0.3px;cursor:pointer}td.g.f{
  <div id="top2"><div id="tabs"></div><div id="teabar"></div></div>
  <div id="pal"></div><div id="sc"><div id="wrap"><div id="st"></div></div></div><div id="ov"></div><div id="set"></div><div id="pinmod"></div><div id="ts"></div>
 </div>
+<script>onerror=(m,u,l)=>{var d=document.getElementById("st");if(d)d.innerHTML="<b style=color:red;padding:12px;display:block>Error: "+m+" (line "+l+")</b>"}</script>
 <script>
 const FB_CONFIG={apiKey:"AIzaSyDCFHb2kOhy1k2TBhesX0RYKuCPylvb0L4",authDomain:"si-seet.firebaseapp.com",databaseURL:"https://si-seet-default-rtdb.firebaseio.com",projectId:"si-seet",storageBucket:"si-seet.firebasestorage.app",messagingSenderId:"1014478792677",appId:"1:1014478792677:web:eabb0d940a0170e635310c",measurementId:"G-VM6J8Q97ZF"},VER=9;
 function pinHash(p){let h=2166136261;const s="si-seet:"+p;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)}
