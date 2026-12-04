@@ -10,8 +10,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:12px sy
 button{font:inherit;font-weight:700;padding:5px 8px;border:1px solid var(--ln);border-radius:5px;background:var(--pn);color:var(--tx)}
 #top2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px;background:var(--hd);border-top:1px solid var(--ln)}
 #tabs{display:flex;gap:4px;overflow-x:auto;align-items:center;flex:1 1 auto}#tabs button{flex:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-#teabar{display:flex;gap:6px;overflow-x:auto;align-items:center;font-size:13px;flex:0 1 auto}
-#teabar .chip{display:flex;align-items:center;gap:6px;padding:3px 8px;border:1px solid var(--ln);border-radius:6px;background:var(--pn);flex:none;font-weight:700}#teabar .chip b{color:var(--ac);font-size:14px}#teabar .chip button{padding:3px 8px;font-size:11px;background:var(--ok);color:#fff;border-color:var(--ok)}
+#teabar{display:none;gap:8px;overflow-x:auto;align-items:center;flex:0 1 auto}
+#teabar .chip{display:flex;align-items:center;gap:8px;padding:4px 10px;border:2px solid var(--ac);border-radius:8px;background:var(--pn);flex:none;font-weight:800}
+#teabar .chip .onm{font-size:14px;color:var(--tx)}#teabar .chip b{color:var(--ac);font-size:20px;font-weight:900;letter-spacing:.3px}#teabar .chip button{padding:4px 10px;font-size:12px;background:var(--ok);color:#fff;border-color:var(--ok)}
 #pal{display:flex;flex-wrap:wrap;gap:4px;padding:4px 6px;background:var(--hd);align-items:center;border-top:1px solid var(--ln)}
 #pal button{padding:5px 9px;min-width:36px;font-size:14px;font-weight:800;border-radius:6px;flex:none}#pal button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 #shs{display:flex;gap:3px}#shs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}#nm{flex:none;font-weight:700;font-size:13px;color:var(--ac);margin-left:4px}
@@ -37,7 +38,7 @@ td.g{font-weight:800;font-size:12px;letter-spacing:-0.3px;cursor:pointer}td.g.f{
 #lk.locked{background:var(--bad);color:#fff;border-color:var(--bad)}#lk.unlocked{background:var(--ok);color:#fff;border-color:var(--ok)}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
 <div id="app">
- <div id="bar"><button id="lk">🔓 No Lock</button><label>Date <input type="date" id="dt"></label><label>Machine <input id="mc" size="5"></label><label>Speed <input id="sp" type="number" inputmode="numeric" style="width:52px"></label><label>Open <input id="op" inputmode="numeric" style="width:64px" placeholder="start"></label><label>Open Scrap <input id="sop" inputmode="numeric" style="width:54px" placeholder="0"></label><span>Target/hr (85%): <b id="tg">0</b></span><span>Grand total: <b id="gt">0</b></span><span>Scrap: <b id="gs">0</b></span><span id="shs"></span><span style="display:inline-flex;gap:3px"><button id="zm">−</button><button id="zp">+</button></span><button id="rt">↻ Auto</button><button id="xl">📊 Excel</button><button id="wa">📲 Report</button><button id="sh1">📤 Share</button><button id="sha">📤 Share all pages</button><button id="cp">Copy text</button><button id="cl">Clear</button><button id="cfg" title="Show/Hide Machines">⚙️</button><span style="font-size:10px;color:var(--mu);font-weight:700">v6</span></div>
+ <div id="bar"><button id="lk">🔓 No Lock</button><label>Date <input type="date" id="dt"></label><label>Machine <input id="mc" size="5"></label><label>Speed <input id="sp" type="number" inputmode="numeric" style="width:52px"></label><label>Open <input id="op" inputmode="numeric" style="width:64px" placeholder="start"></label><label>Open Scrap <input id="sop" inputmode="numeric" style="width:54px" placeholder="0"></label><span>Target/hr (85%): <b id="tg">0</b></span><span>Grand total: <b id="gt">0</b></span><span>Scrap: <b id="gs">0</b></span><span id="shs"></span><span style="display:inline-flex;gap:3px"><button id="zm">−</button><button id="zp">+</button></span><button id="rt">↻ Auto</button><button id="xl">📊 Excel</button><button id="wa">📲 Report</button><button id="sh1">📤 Share</button><button id="sha">📤 Share all pages</button><button id="cp">Copy text</button><button id="cl">Clear</button><button id="cfg" title="Show/Hide Machines">⚙️</button><span style="font-size:10px;color:var(--mu);font-weight:700">v7</span></div>
  <div id="top2"><div id="tabs"></div><div id="teabar"></div></div>
  <div id="pal"></div><div id="sc"><div id="wrap"><div id="st"></div></div></div><div id="ov"></div><div id="set"></div><div id="pinmod"></div><div id="ts"></div>
 </div>
@@ -49,28 +50,36 @@ const saveMP=()=>{try{localStorage.setItem("ps_mpins",JSON.stringify(mpins))}cat
 const LS={getItem:k=>localStorage.getItem(k),setItem(k,v){localStorage.setItem(k,v);FB.push(k)},removeItem(k){localStorage.removeItem(k);FB.del(k)}};
 const FB=(()=>{
  const ok=typeof firebase!=="undefined"&&!/PASTE|YOUR_/.test(FB_CONFIG.apiKey+FB_CONFIG.projectId),cid=Math.random().toString(36).slice(2),COL="ps",enc=encodeURIComponent,g=id=>document.getElementById(id);
- let db,auth,user=null,unsub=null,lockUnsub=null,cur=null,off=false,trying=false,dirty={};const tm={},known={},defer={};
+ const d45=(()=>{const x=new Date(Date.now()-45*864e5);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")})();
+ let db,auth,user=null,unsub=null,rangeUnsub=null,lockUnsub=null,ocUnsub=null,cur=null,off=false,trying=false,dirty={};const tm={},known={},defer={};
  try{dirty=JSON.parse(localStorage.getItem("ps_dirty"))||{}}catch(e){}
- const sd=()=>{try{localStorage.setItem("ps_dirty",JSON.stringify(dirty))}catch(e){}},sync=k=>k.startsWith("ps1:")||k.startsWith("ps_p:")||k.startsWith("ps_tc:");
- const dOf=k=>k.startsWith("ps1:")?k.slice(4,14):k.startsWith("ps_p:")?k.slice(5,15):k.slice(6,16),st=t=>{const e=g("fbs");if(e)e.textContent=t},can=()=>ok&&db&&user&&!off,busy=k=>!!(tm[k]||dirty[k]);
+ const sd=()=>{try{localStorage.setItem("ps_dirty",JSON.stringify(dirty))}catch(e){}},sync=k=>k.startsWith("ps1:")||k.startsWith("ps_p:")||k==="ps_oc";
+ const dOf=k=>k.startsWith("ps1:")?k.slice(4,14):k.startsWith("ps_p:")?k.slice(5,15):"__oc__",st=t=>{const e=g("fbs");if(e)e.textContent=t},can=()=>ok&&db&&user&&!off,busy=k=>!!(tm[k]||dirty[k]);
  g("bar").insertAdjacentHTML("afterbegin",'<span id="fbs" style="font-weight:700;color:var(--ac)"></span>');
  function flush(k){delete tm[k];const v=localStorage.getItem(k);if(v===null||!can())return;if(known[k]===v){delete dirty[k];sd();return}
   db.collection(COL).doc(enc(k)).set({k,d:dOf(k),v,cid,by:user.uid?user.uid.slice(0,6):"",t:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{known[k]=v;if(localStorage.getItem(k)===v){delete dirty[k];sd()}st("☁ live")}).catch(e=>st("⚠ not saved ("+(e.code||"error")+")"))}
  function push(k){if(!ok||!sync(k))return;dirty[k]=1;sd();if(!can())return;clearTimeout(tm[k]);tm[k]=setTimeout(()=>flush(k),500)}
  function del(k){if(!ok||!sync(k))return;delete dirty[k];sd();clearTimeout(tm[k]);delete tm[k];delete known[k];if(can())db.collection(COL).doc(enc(k)).delete().catch(()=>{})}
- function commit(k,v){localStorage.setItem(k,v);if(k===key)open_(S.date,S.machine,S.speed);else if(k.startsWith("ps1:"+S.date+"|")||k==="ps_tc:"+S.date)renderTea();else if(k==="ps_p:"+S.date){try{P=JSON.parse(v);PP=P}catch(e){return}const vv=vis();if(!P.includes(S.machine)||!vv.includes(S.machine))open_(S.date,vv[0]||P[0],S.speed);else{renderTabs(S.machine);renderTea()}if(g("set").style.display==="flex")renderSet()}}
+ function commit(k,v){localStorage.setItem(k,v);if(k===key)open_(S.date,S.machine,S.speed);else if(k==="ps_oc"||k.startsWith("ps1:"))renderTea();else if(k==="ps_p:"+S.date){try{P=JSON.parse(v);PP=P}catch(e){return}const vv=vis();if(!P.includes(S.machine)||!vv.includes(S.machine))open_(S.date,vv[0]||P[0],S.speed);else{renderTabs(S.machine);renderTea()}if(g("set").style.display==="flex")renderSet()}}
  function typing(){const a=document.activeElement;return !!(a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.closest&&a.closest("#st,#bar"))}
  function applyDoc(k,v){if(busy(k))return;known[k]=v;if(localStorage.getItem(k)===v)return;if(typing()&&(k===key||k==="ps_p:"+S.date)){defer[k]=v;return}commit(k,v)}
  addEventListener("focusout",()=>setTimeout(()=>{if(typing())return;for(const k in defer){const v=defer[k];delete defer[k];if(!busy(k)&&localStorage.getItem(k)!==v)commit(k,v)}},300));
- function startLocks(){if(!can()||lockUnsub)return;lockUnsub=db.collection(COL).where("d","==","__ml__").onSnapshot(s=>{const next={};s.docs.forEach(doc=>{const x=doc.data();if(x&&x.m&&x.h)next[x.m]=x.h});mpins=next;Object.keys(localStorage).filter(k=>k.startsWith("ps_mok:")).forEach(k=>{const m=k.slice(7);if(!mpins[m]||localStorage.getItem(k)!==mpins[m])localStorage.removeItem(k)});saveMP();applyLock();renderTabs(S.machine)},()=>{})}
- function start(){if(!can()||!cur)return;startLocks();if(unsub)unsub();const d=cur;unsub=db.collection(COL).where("d","==",d).onSnapshot(s=>{s.docChanges().forEach(c=>{const x=c.doc.data(),k=x.k;if(c.type==="removed"){if(!busy(k)){localStorage.removeItem(k);delete known[k]}return}if(x.cid===cid){known[k]=x.v;return}applyDoc(k,x.v)});st("☁ live")},e=>st("⚠ "+(e.code||"error")));Object.keys(dirty).forEach(k=>{if(localStorage.getItem(k)!==null)flush(k);else{delete dirty[k];sd()}})}
- function watch(d){if(d===cur&&unsub)return;cur=d;start()}
+ function startExtra(){
+  if(!can())return;
+  if(!lockUnsub)lockUnsub=db.collection(COL).where("d","==","__ml__").onSnapshot(s=>{const next={};s.docs.forEach(doc=>{const x=doc.data();if(x&&x.m&&x.h)next[x.m]=x.h});mpins=next;Object.keys(localStorage).filter(k=>k.startsWith("ps_mok:")).forEach(k=>{const m=k.slice(7);if(!mpins[m]||localStorage.getItem(k)!==mpins[m])localStorage.removeItem(k)});saveMP();applyLock();renderTabs(S.machine)},()=>{});
+  if(!ocUnsub)ocUnsub=db.collection(COL).doc("ps_oc").onSnapshot(doc=>{if(!doc.exists)return;const x=doc.data();if(x&&x.v!==undefined&&x.cid!==cid)applyDoc("ps_oc",x.v)},()=>{});
+  if(!rangeUnsub)rangeUnsub=db.collection(COL).where("d",">=",d45).where("d","<=","9999-12-31").onSnapshot(s=>{s.docChanges().forEach(c=>{const x=c.doc.data(),k=x.k;if(c.type==="removed"){if(!busy(k)){localStorage.removeItem(k);delete known[k];renderTea()}return}if(x.cid===cid){known[k]=x.v;return}applyDoc(k,x.v)});st("☁ live")},e=>st("⚠ "+(e.code||"error")));
+ }
+ function start(){if(!can()||!cur)return;startExtra();if(unsub){unsub();unsub=null}
+  if(cur<d45){unsub=db.collection(COL).where("d","==",cur).onSnapshot(s=>{s.docChanges().forEach(c=>{const x=c.doc.data(),k=x.k;if(c.type==="removed"){if(!busy(k)){localStorage.removeItem(k);delete known[k]}return}if(x.cid===cid){known[k]=x.v;return}applyDoc(k,x.v)});st("☁ live")},e=>st("⚠ "+(e.code||"error")))}
+  Object.keys(dirty).forEach(k=>{if(localStorage.getItem(k)!==null)flush(k);else{delete dirty[k];sd()}})}
+ function watch(d){if(d===cur&&(d>=d45?rangeUnsub:unsub))return;cur=d;start()}
  function anon(){if(trying||off)return;trying=true;st("☁ connecting…");auth.signInAnonymously().catch(e=>{trying=false;off=true;st("⚠ Local only ("+(e.code||"error")+")")})}
  const lockId=m=>"ps_ml_"+enc(m);
  function setLock(m,pin,isChange){if(!can())return Promise.reject({message:"NO_NET"});const nh=pinHash(pin),ref=db.collection(COL).doc(lockId(m));if(isChange)return ref.set({k:lockId(m),m,d:"__ml__",h:nh,t:firebase.firestore.FieldValue.serverTimestamp(),by:user.uid?user.uid.slice(0,6):""}).then(()=>{mpins[m]=nh;saveMP();localStorage.setItem("ps_mok:"+m,nh)});return db.runTransaction(tx=>tx.get(ref).then(doc=>{if(doc.exists&&doc.data().h)throw new Error("ALREADY_SET");tx.set(ref,{k:lockId(m),m,d:"__ml__",h:nh,t:firebase.firestore.FieldValue.serverTimestamp(),by:user.uid?user.uid.slice(0,6):""})})).then(()=>{mpins[m]=nh;saveMP();localStorage.setItem("ps_mok:"+m,nh)})}
  function removeLock(m){if(!can())return Promise.reject({message:"NO_NET"});return db.collection(COL).doc(lockId(m)).delete().then(()=>{delete mpins[m];saveMP();localStorage.removeItem("ps_mok:"+m)})}
  function moveLock(om,nm){if(!can()||!mpins[om])return;const h=mpins[om];db.collection(COL).doc(lockId(nm)).set({k:lockId(nm),m:nm,d:"__ml__",h,t:firebase.firestore.FieldValue.serverTimestamp(),by:user.uid?user.uid.slice(0,6):""}).catch(()=>{});db.collection(COL).doc(lockId(om)).delete().catch(()=>{});delete mpins[om];mpins[nm]=h;saveMP();if(localStorage.getItem("ps_mok:"+om)===h)localStorage.setItem("ps_mok:"+nm,h);localStorage.removeItem("ps_mok:"+om)}
- if(ok){firebase.initializeApp(FB_CONFIG);auth=firebase.auth();db=firebase.firestore();auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});auth.onAuthStateChanged(u=>{user=u;if(u){trying=false;off=false;st("☁ connecting…");start()}else{if(unsub){unsub();unsub=null}if(lockUnsub){lockUnsub();lockUnsub=null}anon()}});addEventListener("online",()=>{if(can()){Object.keys(dirty).forEach(k=>flush(k));return}if(off&&!user){off=false;anon()}})}else{st(typeof firebase==="undefined"?"Local only (no internet)":"Local only (Firebase not set up)")}
+ if(ok){firebase.initializeApp(FB_CONFIG);auth=firebase.auth();db=firebase.firestore();auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});auth.onAuthStateChanged(u=>{user=u;if(u){trying=false;off=false;st("☁ connecting…");start()}else{if(unsub){unsub();unsub=null}if(rangeUnsub){rangeUnsub();rangeUnsub=null}if(lockUnsub){lockUnsub();lockUnsub=null}if(ocUnsub){ocUnsub();ocUnsub=null}anon()}});addEventListener("online",()=>{if(can()){Object.keys(dirty).forEach(k=>flush(k));return}if(off&&!user){off=false;anon()}})}else{st(typeof firebase==="undefined"?"Local only (no internet)":"Local only (Firebase not set up)")}
  function ensureP(d){const k="ps_p:"+d;if(ok&&known[k]===undefined&&localStorage.getItem(k)!==null)push(k)}
  return{push,del,watch,ensureP,setLock,removeLock,moveLock,can}
 })();
@@ -83,31 +92,37 @@ const saveH=()=>{try{localStorage.setItem("ps_hide",JSON.stringify(H))}catch(e){
 const today=()=>{const d=new Date(Date.now()-6*3600000);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fresh=(d,m,sp)=>({date:d,machine:m,speed:sp,open:"",sopen:"",sh:[{o:"",t:"",p:""},{o:"",t:"",p:""},{o:"",t:"",p:""}],r:{},n:["",""]});
 function toast(t){const e=$("#ts");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2000)}
-function getTC(d){let t={};try{t=JSON.parse(LS.getItem("ps_tc:"+d))||{}}catch(e){}return t}
-function teaTotals(){
- const map={},lbl={};
- P.forEach(n=>{
-  let x=null;if(n===S.machine)x=S;else{try{x=JSON.parse(LS.getItem("ps1:"+S.date+"|"+n))}catch(e){}}
-  if(!x)return;let prev=num(x.open),i=0;
-  SH.forEach((s,k)=>{
-   const h=(x.sh&&x.sh[k])||{},t1=String(h.t||"").trim(),t2=String(h.t2||"").trim(),cr=h.cr;
-   if(t1){const kn=t1.toLowerCase();if(!lbl[kn])lbl[kn]=t1;if(map[kn]===undefined)map[kn]=0}
-   if(cr!==undefined&&t2){const kn=t2.toLowerCase();if(!lbl[kn])lbl[kn]=t2;if(map[kn]===undefined)map[kn]=0}
-   s.r.forEach((l,j)=>{const r=(x.r&&x.r[i])||{};if(r.r!==undefined&&r.r!==""){const v=num(r.r);let o=v-prev;if(o<0)o=v;prev=v;const nm=(cr!==undefined&&j>=cr)?t2:t1;if(nm){const kn=nm.toLowerCase();if(!lbl[kn])lbl[kn]=nm;map[kn]=(map[kn]||0)+o}}i++});
+function getOC(){let t={};try{t=JSON.parse(LS.getItem("ps_oc"))||{}}catch(e){}return t}
+function orderTotals(){
+ const map={},lbl={},act={};
+ Object.keys(localStorage).filter(k=>k.startsWith("ps1:")).sort().forEach(k=>{
+  const d=k.slice(4,14),m=k.slice(15);let lp=null;try{lp=JSON.parse(localStorage.getItem("ps_p:"+d))}catch(e){}
+  if(lp&&!lp.includes(m))return;
+  let x=null;if(k===key)x=S;else{try{x=JSON.parse(localStorage.getItem(k))}catch(e){}}
+  if(!x||!x.r)return;let prev=num(x.open),i=0;
+  SH.forEach((s,sk)=>{
+   const h=(x.sh&&x.sh[sk])||{},o1=String(h.o||"").trim(),o2=String(h.o2||"").trim()||o1,cr=h.cr;
+   if(d===S.date){
+    if(o1){const kn=o1.toLowerCase();if(!lbl[kn])lbl[kn]=o1;if(map[kn]===undefined)map[kn]=0;act[kn]=1}
+    if(cr!==undefined&&o2){const kn=o2.toLowerCase();if(!lbl[kn])lbl[kn]=o2;if(map[kn]===undefined)map[kn]=0;act[kn]=1}
+   }
+   s.r.forEach((l,j)=>{const r=(x.r&&x.r[i])||{};if(r.r!==undefined&&r.r!==""){const v=num(r.r);let o=v-prev;if(o<0)o=v;prev=v;const nm=(cr!==undefined&&j>=cr)?o2:o1;if(nm){const kn=nm.toLowerCase();if(!lbl[kn])lbl[kn]=nm;map[kn]=(map[kn]||0)+o}}i++});
   });
  });
- return{map,lbl};
+ return{map,lbl,act};
 }
 function renderTea(){
- const{map,lbl}=teaTotals(),tc=getTC(S.date),keys=Object.keys(map),tb=$("#teabar");
- if(!keys.length){tb.innerHTML='<span style="color:var(--mu);font-size:12px">🍵 Type කොටුවේ තේ නම දාන්න</span>';return}
- tb.innerHTML=keys.map(kn=>{const raw=map[kn]||0,cur=Math.max(0,raw-(tc[kn]||0));return`<div class="chip"><span>🍵 ${esc(lbl[kn])}:</span> <b>${cur.toLocaleString()}</b> <button data-tk="${esc(kn)}" data-tl="${esc(lbl[kn])}" data-tr="${raw}">Order Complete</button></div>`}).join("");
+ const{map,lbl,act}=orderTotals(),oc=getOC(),tb=$("#teabar");
+ const keys=Object.keys(map).filter(kn=>Math.max(0,(map[kn]||0)-(oc[kn]||0))>0||act[kn]);
+ if(!keys.length){tb.style.display="none";tb.innerHTML="";return}
+ tb.style.display="flex";
+ tb.innerHTML=keys.map(kn=>{const raw=map[kn]||0,cur=Math.max(0,raw-(oc[kn]||0));return`<div class="chip"><span class="onm">📦 ${esc(lbl[kn])}:</span> <b>${cur.toLocaleString()}</b> <button data-tk="${esc(kn)}" data-tl="${esc(lbl[kn])}" data-tr="${raw}">Order Complete</button></div>`}).join("");
 }
 function confirmOrderComplete(kn,label,raw){
  if(!requireEdit())return;const pm=$("#pinmod");
- pm.innerHTML=`<div class="box"><h3>✅ Order Complete</h3><p><b>${esc(label)}</b> — Are you sure?<br><span style="color:var(--mu)">(The top counter will reset to 0. Sheet data will NOT be deleted.)</span></p><div class="row"><button id="ocno">No</button><button id="ocyes" style="background:var(--ok);color:#fff;border-color:var(--ok)">Yes</button></div></div>`;
+ pm.innerHTML=`<div class="box"><h3>✅ Order Complete</h3><p><b>${esc(label)}</b> — Are you sure?<br><span style="color:var(--mu)">(Count will reset to 0. Sheet data will NOT be deleted.)</span></p><div class="row"><button id="ocno">No</button><button id="ocyes" style="background:var(--ok);color:#fff;border-color:var(--ok)">Yes</button></div></div>`;
  pm.style.display="flex";$("#ocno").onclick=closePinModal;
- $("#ocyes").onclick=()=>{const tc=getTC(S.date);tc[kn]=raw;try{LS.setItem("ps_tc:"+S.date,JSON.stringify(tc))}catch(e){}closePinModal();renderTea();toast(label+" reset to 0 ✓")};
+ $("#ocyes").onclick=()=>{const oc=getOC();oc[kn]=raw;try{LS.setItem("ps_oc",JSON.stringify(oc))}catch(e){}closePinModal();renderTea();toast(label+" reset to 0 ✓")};
 }
 function applyLock(){const m=S?S.machine:"",locked=hasLock(m),un=isUnlocked(m);document.querySelectorAll("#mc,#sp,#op,#sop,#st input,#st textarea").forEach(el=>el.readOnly=!un);const b=$("#lk");if(b){if(!locked){b.textContent="🔓 No Lock";b.className=""}else if(un){b.textContent="🔓 Lock "+m;b.className="unlocked"}else{b.textContent="🔒 "+m+" · Unlock";b.className="locked"}}}
 function closePinModal(){const m=$("#pinmod");if(m){m.style.display="none";m.innerHTML=""}}
@@ -214,7 +229,7 @@ function sl(d,p){try{localStorage.setItem("ps_p:"+d,JSON.stringify(P));if(p)FB.p
 function renderTabs(m){const v=vis();$("#tabs").innerHTML=v.map(p=>{const ic=hasLock(p)?(isUnlocked(p)?"🔓 ":"🔒 "):"";return`<button data-p="${P.indexOf(p)}" class="${p===m?"on":""}">${ic}${esc(p)}</button>`}).join("")+'<button id="ap">+ Page</button><button id="rp">✕ Remove page</button>'}
 function renderSet(){const v=vis(),s=$("#set");s.innerHTML='<div class="box"><div class="shd"><span>⚙️ Show / Hide Machines</span><div><button id="sall">Show all</button> <button id="scls">✕</button></div></div><div class="sls">'+P.map((p,i)=>`<label><input type="checkbox" data-idx="${i}" ${v.includes(p)?"checked":""}><span>${hasLock(p)?"🔒 ":""}${esc(p)}</span></label>`).join("")+'</div></div>';s.style.display="flex"}
 function bk(m){return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0]+" "+x[1]+"m").join(", ")}
-function dn(){cx();const all={};let i=0,tot=0,au=0;SH.forEach(s=>s.r.forEach(l=>{const c=(S.r[i]||{}).c||{},m={},o=parseInt(T[i].children[2].textContent),w=HALF.has(l)?.5:1,rate=(+S.speed||0);let n=0,a=0;for(const j in c){m[c[j]]=(m[c[j]]||0)+2;all[c[j]]=(all[c[j]]||0)+2;n+=2}const has=rate&&!isNaN(o);if(has)a=Math.round(Math.min(60*w,Math.max(0,(rate*60*w-o)/rate))*10)/10;const rem=has?Math.max(0,Math.round((a-n)*10)/10):n;tot+=rem;au+=a;T[i].children[36].textContent=rem?(has?"~":"")+rem+"m":(n?"0m":"");T[i].children[37].textContent=(n?bk(m):"")+(has&&a>0?(n?" | ":"")+(rem?"left "+rem+"m":"✓"):"");i++}));const SB=bdByShift(S);SB.forEach((q,k)=>{const rm=r1(Math.max(0,q.loss-Object.values(q.R).reduce((a,r)=>r[0].startsWith("Unassigned")?a:a+r[1],0)));if(rm)$("#st"+k).textContent+=" · Down "+rm+"m"});S.dsum=(Object.keys(all).length?bk(all)+" | ":"")+"Loss "+Math.round(au*10)/10+" min, unassigned "+Math.round(tot*10)/10+" min";$("#sm").textContent="Breakdown: "+(S.dsum||"none");chart();bchart()}
+function dn(){cx();const all={};let i=0,tot=0,au=0;SH.forEach(s=>s.r.forEach(l=>{const c=(S.r[i]||{}).c||{},m={},o=parseInt(T[i].children[2].textContent),w=HALF.has(l)?.5:1,rate=(+S.speed||0);let n=0,a=0;for(const j in c){m[c[j]]=(m[c[j]]||0)+2;all[c[j]]=(all[c[j]]||0)+2;n+=2}const has=rate&&!isNaN(o);if(has)a=Math.round(Math.min(60*w,Math.max(0,(rate*60*w-o)/rate))*10)/10;const rem=has?Math.max(0,Math.round((a-n)*10)/10):n;tot+=rem;au+=a;T[i].children[36].textContent=rem?(has?"~":"")+rem+"m":(n?"0m":"");T[i].children[37].textContent=(n?bk(m):"")+(has&&a>0?(n?" | ":"")+(rem?"left "+rem+"m":"✓"):"");i++}));const SB=bdByShift(S);SB.forEach((q,k)=>{const rm=r1(Math.max(0,q.loss-q.R.reduce((a,r)=>r[0].startsWith("Unassigned")?a:a+r[1],0)));if(rm)$("#st"+k).textContent+=" · Down "+rm+"m"});S.dsum=(Object.keys(all).length?bk(all)+" | ":"")+"Loss "+Math.round(au*10)/10+" min, unassigned "+Math.round(tot*10)/10+" min";$("#sm").textContent="Breakdown: "+(S.dsum||"none");chart();bchart()}
 function draw(){
  const SB=bdByShift(S),sbH=SB.reduce((a,q)=>a+28+Math.max(q.R.length,1)*20,0);
  const W=TW,q=3,H=30+SH.reduce((a,q,k)=>a+16+(S.sh[k].cr!==undefined?70:48),0)+24*24+355+sbH,c=document.createElement("canvas");c.width=W*q;c.height=H*q;const g=c.getContext("2d");g.scale(q,q);g.fillStyle="#fff";g.fillRect(0,0,W,H);g.strokeStyle="#888";g.lineWidth=.7;
@@ -250,7 +265,7 @@ function setSel(c){sel=c;pend=null;document.querySelectorAll(".pd").forEach(e=>e
 $("#pal").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(!requireEdit())return;if(b.id==="er")setSel(sel===""?null:"");else if(b.id==="rg"){rng=!rng;pend=null;b.textContent="Range: "+(rng?"on":"off");b.classList.toggle("on",rng);toast(rng?"Tap start cell, then end cell":"Single tap mode");resetSelTimer()}else setSel(sel===b.dataset.code?null:b.dataset.code)};
 function paint(i,c,code){const r=S.r[i]||(S.r[i]={c:{}});r.c=r.c||{};if(code)r.c[c]=code;else delete r.c[c];const td=T[i].children[6+c];td.textContent=code||"";td.classList.toggle("f",!!code)}
 $("#st").addEventListener("click",e=>{const td=e.target.closest("td.g");if(!td)return;if(!requireEdit())return;if(sel===null){toast("Select a code first");return}const i=+td.parentNode.dataset.i,c=+td.dataset.c,r=S.r[i]||{c:{}};if(rng){if(pend&&pend.i===i){const a=Math.min(pend.c,c),b=Math.max(pend.c,c);for(let k=a;k<=b;k++)paint(i,k,sel||null);pend=null;document.querySelectorAll(".pd").forEach(x=>x.classList.remove("pd"))}else{document.querySelectorAll(".pd").forEach(x=>x.classList.remove("pd"));pend={i,c};td.classList.add("pd")}}else paint(i,c,(r.c&&r.c[c]===sel)||sel===""?null:sel);update();resetSelTimer();edited=true;save()});
-$("#st").addEventListener("input",e=>{if(!isUnlocked(S.machine))return;const t=e.target;if(t.dataset.n!==undefined)S.n[+t.dataset.n]=t.value;else if(t.dataset.k!==undefined){S.sh[+t.dataset.k][t.dataset.f]=t.value;if(t.dataset.f==="t"||t.dataset.f==="t2")renderTea();if(t.dataset.f==="p"||t.dataset.f==="t")dn()}else if(t.dataset.f){const i=+t.closest("tr").dataset.i;(S.r[i]||(S.r[i]={c:{}}))[t.dataset.f]=t.value;update()}edited=true;save()});
+$("#st").addEventListener("input",e=>{if(!isUnlocked(S.machine))return;const t=e.target;if(t.dataset.n!==undefined)S.n[+t.dataset.n]=t.value;else if(t.dataset.k!==undefined){S.sh[+t.dataset.k][t.dataset.f]=t.value;if(t.dataset.f==="o"||t.dataset.f==="o2")renderTea();if(t.dataset.f==="p"||t.dataset.f==="t")dn()}else if(t.dataset.f){const i=+t.closest("tr").dataset.i;(S.r[i]||(S.r[i]={c:{}}))[t.dataset.f]=t.value;update()}edited=true;save()});
 document.addEventListener("focusin",e=>{if(isUnlocked(S.machine))return;const t=e.target;if(t&&t.matches&&t.matches("#mc,#sp,#op,#sop,#st input,#st textarea")){t.blur();requireEdit()}});
 $("#sp").oninput=e=>{if(!isUnlocked(S.machine))return;S.speed=+e.target.value||0;update();edited=true;save()};
 $("#op").oninput=e=>{if(!isUnlocked(S.machine))return;S.open=e.target.value;update();edited=true;save()};
