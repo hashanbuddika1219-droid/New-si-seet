@@ -38,7 +38,7 @@ td.g{font-weight:800;font-size:12px;letter-spacing:-0.3px;cursor:pointer}td.g.f{
 #lk.locked{background:var(--bad);color:#fff;border-color:var(--bad)}#lk.unlocked{background:var(--ok);color:#fff;border-color:var(--ok)}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
 <div id="app">
- <div id="bar"><button id="lk">🔓 No Lock</button><label>Date <input type="date" id="dt"></label><label>Machine <input id="mc" size="5"></label><label>Speed <input id="sp" type="number" inputmode="numeric" style="width:52px"></label><label>Open <input id="op" inputmode="numeric" style="width:64px" placeholder="start"></label><label>Open Scrap <input id="sop" inputmode="numeric" style="width:54px" placeholder="0"></label><span>Target/hr (85%): <b id="tg">0</b></span><span>Grand total: <b id="gt">0</b></span><span>Scrap: <b id="gs">0</b></span><span id="shs"></span><span style="display:inline-flex;gap:3px"><button id="zm">−</button><button id="zp">+</button></span><button id="rt">↻ Auto</button><button id="xl">📊 Excel</button><button id="wa">📲 Report</button><button id="sh1">📤 Share</button><button id="sha">📤 Share all pages</button><button id="cp">Copy text</button><button id="cl">Clear</button><button id="hist" style="display:none">🕘 History</button><button id="ot">⚡ One Tap</button><button id="abk">💾 Backup</button><button id="lgh" title="Login Details">📱 Login Details</button><button id="cfg" title="Show/Hide Machines">⚙️</button><span style="font-size:10px;color:var(--mu);font-weight:700">v11.10</span></div>
+ <div id="bar"><button id="lk">🔓 No Lock</button><label>Date <input type="date" id="dt"></label><label>Machine <input id="mc" size="5"></label><label>Speed <input id="sp" type="number" inputmode="numeric" style="width:52px"></label><label>Open <input id="op" inputmode="numeric" style="width:64px" placeholder="start"></label><label>Open Scrap <input id="sop" inputmode="numeric" style="width:54px" placeholder="0"></label><span>Target/hr (85%): <b id="tg">0</b></span><span>Grand total: <b id="gt">0</b></span><span>Scrap: <b id="gs">0</b></span><span id="shs"></span><span style="display:inline-flex;gap:3px"><button id="zm">−</button><button id="zp">+</button></span><button id="rt">↻ Auto</button><button id="xl">📊 Excel</button><button id="wa">📲 Report</button><button id="sh1">📤 Share</button><button id="sha">📤 Share all pages</button><button id="cp">Copy text</button><button id="cl">Clear</button><button id="hist" style="display:none">🕘 History</button><button id="ot">⚡ One Tap</button><button id="abk">💾 Backup</button><button id="lgh" title="Login Details">📱 Login Details</button><button id="cfg" title="Show/Hide Machines">⚙️</button><span style="font-size:10px;color:var(--mu);font-weight:700">v11.11</span></div>
  <div id="top2"><div id="tabs"></div><div id="teabar"></div></div>
  <div id="pal"></div><div id="sc"><div id="wrap"><div id="st"></div></div></div><div id="ov"></div><div id="set"></div><div id="pinmod"></div><div id="ts"></div>
 </div>
@@ -377,22 +377,22 @@ $("#ot").onclick=()=>{if(!requireEdit()||$("#ox"))return;const k0=key,d=new Date
 let code=null,a=null,b=null,two=false,hr=Math.floor(now/30);
 const o=document.createElement("div");o.id="ox";document.body.appendChild(o);
 const two2=n=>String(n).padStart(2,"0"),tm=x=>{const m=(x*2+360)%1440;return two2(Math.floor(m/60))+":"+two2(m%60)},cell=x=>((S.r[Math.floor(x/30)]||{}).c||{})[x%30]||"";
-const range=()=>{const l=Math.min(a,b),h=Math.max(a,b);return[l,h>l?h-1:l]};
+const range=()=>[Math.min(a,b),Math.max(a,b)];
 function codes(){o.innerHTML=`<header><b>1️⃣ Breakdown එක තෝරන්න</b><button data-act="x">✕</button></header><main><div class="cg">${CODES.map(c=>{const n=c.split(" ")[0];return`<button data-code="${n}"><strong>${n}</strong><small>${esc(c.slice(n.length+1))}</small></button>`}).join("")}<button data-code=""><strong>⌫</strong><small>Erase (මකන්න)</small></button></div></main>`}
 function times(){const old=o.querySelector("main"),top=old&&old.dataset.t?old.scrollTop:0,sk=Math.floor(hr/8),has=a!==null,[x,y]=has?range():[0,-1];
 o.innerHTML=`<header><button data-act="back">←</button><b>2️⃣ ${code?esc(CODES.find(c=>c.split(" ")[0]===code)||code):"⌫ Erase"}</b><button data-act="x">✕</button></header><main data-t="1">
 <div class="g4" style="grid-template-columns:repeat(3,1fr)">${["6–2","2–10","10–6"].map((t,i)=>`<button data-sk="${i}" class="${i===sk?"on":""}">${t}</button>`).join("")}</div>
 <p>පැය තෝරන්න</p><div class="g4">${[...Array(8)].map((_,j)=>{const h=sk*8+j;return`<button data-hr="${h}" class="${h===hr?"on":""}">${tm(h*30)}</button>`}).join("")}</div>
-<p>පටන් ගත්ත කොටුව ඔබන්න, ඊට පස්සේ ඉවර වුණ කොටුව ඔබන්න (කොටුවක් = විනාඩි 2)</p><div class="g5">${[...Array(30)].map((_,j)=>{const i=hr*30+j;return`<button data-i="${i}" class="${i>=x&&i<=y?"on":""}">:${two2(j*2)}<small>${esc(cell(i))||"&nbsp;"}</small></button>`}).join("")}</div>
+<p>Sheet එකේ වගේම කොටු (2,4…60). පටන් ගත්ත කොටුව ඔබන්න, ඊට පස්සේ ඉවර වුණ කොටුව ඔබන්න. දෙකම ඇතුළත් වෙනවා</p><div class="g5">${[...Array(30)].map((_,j)=>{const i=hr*30+j;return`<button data-i="${i}" class="${i>=x&&i<=y?"on":""}">${(j+1)*2}<small>${esc(cell(i))||"&nbsp;"}</small></button>`}).join("")}</div>
 <p>හෝ පටන් ගත්ත කොටුවේ ඉඳන් කාලය</p><div class="g4">${[2,4,6,10,16,20,30,60].map(m=>`<button data-min="${m}" class="${has&&(y-x+1)*2===m?"on":""}">${m} min</button>`).join("")}</div>
 <div class="g4" style="grid-template-columns:1fr 1fr"><button data-act="now">⏱ දැන් වෙලාව</button><button data-act="all">මුළු පැයම</button></div></main>
-<div class="sum">${has?`${tm(x)} – ${tm(y+1)} · ${(y-x+1)*2} min`:"වෙලාවක් තෝරන්න"}</div>
+<div class="sum">${has?`${tm(x+1)} → ${tm(y+1)} · ${y-x+1} කොටු · ${(y-x+1)*2} min`:"වෙලාවක් තෝරන්න"}</div>
 <footer><button data-act="clr">Reset</button><button class="go" data-act="go" ${has?"":"disabled"}>✓ ${code?"Fill "+esc(code):"Erase"}</button></footer>`;
 o.querySelector("main").scrollTop=top}
 function fill(){if(key!==k0||!isUnlocked(S.machine)){o.remove();toast("Page එක වෙනස් වුණා");return}const[x,y]=range(),undo=[];
 for(let i=x;i<=y;i++){const v=cell(i)||null;if(v===(code||null))continue;undo.push([i,v]);paint(Math.floor(i/30),i%30,code||null)}
 o.remove();if(!undo.length){toast("වෙනසක් නැහැ");return}update();edited=true;save();
-const old=$("#otu");if(old)old.remove();const u=document.createElement("div");u.id="otu";u.style.cssText="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:899;background:#111;color:#fff;padding:10px 14px;border-radius:30px;display:flex;gap:10px;align-items:center;white-space:nowrap;font:700 14px system-ui,sans-serif";u.innerHTML="<span></span><button>↩ Undo</button>";u.firstChild.textContent=`✓ ${code||"Erase"} ${tm(x)}–${tm(y+1)}`;
+const old=$("#otu");if(old)old.remove();const u=document.createElement("div");u.id="otu";u.style.cssText="position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:899;background:#111;color:#fff;padding:10px 14px;border-radius:30px;display:flex;gap:10px;align-items:center;white-space:nowrap;font:700 14px system-ui,sans-serif";u.innerHTML="<span></span><button>↩ Undo</button>";u.firstChild.textContent=`✓ ${code||"Erase"} ${tm(x+1)}–${tm(y+1)}`;
 u.lastChild.onclick=()=>{if(key===k0&&isUnlocked(S.machine)){undo.forEach(([i,v])=>paint(Math.floor(i/30),i%30,v));update();edited=true;save();toast("Undo ✓")}u.remove()};document.body.appendChild(u);setTimeout(()=>u.remove(),7000)}
 o.onclick=e=>{const t=e.target.closest("button");if(!t)return;const s=t.dataset;
 if(s.act==="x"){o.remove();return}if(s.act==="go"){fill();return}
@@ -400,9 +400,9 @@ if(s.act==="back"){codes();return}
 if(s.code!==undefined){code=s.code;times();return}
 if(s.sk!==undefined)hr=+s.sk*8+hr%8;else if(s.hr!==undefined)hr=+s.hr;
 else if(s.i!==undefined){const i=+s.i;if(two){b=i;two=false}else{a=b=i;two=true}}
-else if(s.min){if(a===null)a=hr*30;else a=Math.min(a,b);b=Math.min(720,a+s.min/2);two=false}
+else if(s.min){if(a===null)a=hr*30;else a=Math.min(a,b);b=Math.min(719,a+s.min/2-1);two=false}
 else if(s.act==="now"){a=b=now;hr=Math.floor(now/30);two=true}
-else if(s.act==="all"){a=hr*30;b=a+30;two=false}
+else if(s.act==="all"){a=hr*30;b=a+29;two=false}
 else if(s.act==="clr"){a=b=null;two=false}
 times()};
 codes()};
