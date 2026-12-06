@@ -38,7 +38,7 @@ td.g{font-weight:800;font-size:12px;letter-spacing:-0.3px;cursor:pointer}td.g.f{
 #lk.locked{background:var(--bad);color:#fff;border-color:var(--bad)}#lk.unlocked{background:var(--ok);color:#fff;border-color:var(--ok)}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body>
 <div id="app">
- <div id="bar"><button id="lk">🔓 No Lock</button><label>Date <input type="date" id="dt"></label><label>Machine <input id="mc" size="5"></label><label>Speed <input id="sp" type="number" inputmode="numeric" style="width:52px"></label><label>Open <input id="op" inputmode="numeric" style="width:64px" placeholder="start"></label><label>Open Scrap <input id="sop" inputmode="numeric" style="width:54px" placeholder="0"></label><span>Target/hr (85%): <b id="tg">0</b></span><span>Grand total: <b id="gt">0</b></span><span>Scrap: <b id="gs">0</b></span><span id="shs"></span><span style="display:inline-flex;gap:3px"><button id="zm">−</button><button id="zp">+</button></span><button id="rt">↻ Auto</button><button id="xl">📊 Excel</button><button id="wa">📲 Report</button><button id="sh1">📤 Share</button><button id="sha">📤 Share all pages</button><button id="cp">Copy text</button><button id="cl">Clear</button><button id="hist" style="display:none">🕘 History</button><button id="ot">⚡ One Tap</button><button id="abk">💾 Backup</button><button id="lgh" title="Login Details">📱 Login Details</button><button id="cfg" title="Show/Hide Machines">⚙️</button><span style="font-size:10px;color:var(--mu);font-weight:700">v11.6</span></div>
+ <div id="bar"><button id="lk">🔓 No Lock</button><label>Date <input type="date" id="dt"></label><label>Machine <input id="mc" size="5"></label><label>Speed <input id="sp" type="number" inputmode="numeric" style="width:52px"></label><label>Open <input id="op" inputmode="numeric" style="width:64px" placeholder="start"></label><label>Open Scrap <input id="sop" inputmode="numeric" style="width:54px" placeholder="0"></label><span>Target/hr (85%): <b id="tg">0</b></span><span>Grand total: <b id="gt">0</b></span><span>Scrap: <b id="gs">0</b></span><span id="shs"></span><span style="display:inline-flex;gap:3px"><button id="zm">−</button><button id="zp">+</button></span><button id="rt">↻ Auto</button><button id="xl">📊 Excel</button><button id="wa">📲 Report</button><button id="sh1">📤 Share</button><button id="sha">📤 Share all pages</button><button id="cp">Copy text</button><button id="cl">Clear</button><button id="hist" style="display:none">🕘 History</button><button id="ot">⚡ One Tap</button><button id="abk">💾 Backup</button><button id="lgh" title="Login Details">📱 Login Details</button><button id="cfg" title="Show/Hide Machines">⚙️</button><span style="font-size:10px;color:var(--mu);font-weight:700">v11.7</span></div>
  <div id="top2"><div id="tabs"></div><div id="teabar"></div></div>
  <div id="pal"></div><div id="sc"><div id="wrap"><div id="st"></div></div></div><div id="ov"></div><div id="set"></div><div id="pinmod"></div><div id="ts"></div>
 </div>
@@ -377,7 +377,7 @@ $("#ot").onclick=()=>{if(!requireEdit()||$("#ox"))return;const k0=key,d=new Date
 let code=null,a=null,b=null,two=false,hr=Math.floor(now/30);
 const o=document.createElement("div");o.id="ox";document.body.appendChild(o);
 const two2=n=>String(n).padStart(2,"0"),tm=x=>{const m=(x*2+360)%1440;return two2(Math.floor(m/60))+":"+two2(m%60)},cell=x=>((S.r[Math.floor(x/30)]||{}).c||{})[x%30]||"";
-const range=()=>[Math.min(a,b),Math.max(a,b)];
+const range=()=>{const l=Math.min(a,b),h=Math.max(a,b);return[l,h>l?h-1:l]};
 function codes(){o.innerHTML=`<header><b>1️⃣ Breakdown එක තෝරන්න</b><button data-act="x">✕</button></header><main><div class="cg">${CODES.map(c=>{const n=c.split(" ")[0];return`<button data-code="${n}"><strong>${n}</strong><small>${esc(c.slice(n.length+1))}</small></button>`}).join("")}<button data-code=""><strong>⌫</strong><small>Erase (මකන්න)</small></button></div></main>`}
 function times(){const old=o.querySelector("main"),top=old&&old.dataset.t?old.scrollTop:0,sk=Math.floor(hr/8),has=a!==null,[x,y]=has?range():[0,-1];
 o.innerHTML=`<header><button data-act="back">←</button><b>2️⃣ ${code?esc(CODES.find(c=>c.split(" ")[0]===code)||code):"⌫ Erase"}</b><button data-act="x">✕</button></header><main data-t="1">
@@ -400,9 +400,9 @@ if(s.act==="back"){codes();return}
 if(s.code!==undefined){code=s.code;times();return}
 if(s.sk!==undefined)hr=+s.sk*8+hr%8;else if(s.hr!==undefined)hr=+s.hr;
 else if(s.i!==undefined){const i=+s.i;if(two){b=i;two=false}else{a=b=i;two=true}}
-else if(s.min){if(a===null)a=hr*30;else a=Math.min(a,b);b=Math.min(719,a+s.min/2-1);two=false}
+else if(s.min){if(a===null)a=hr*30;else a=Math.min(a,b);b=Math.min(720,a+s.min/2);two=false}
 else if(s.act==="now"){a=b=now;hr=Math.floor(now/30);two=true}
-else if(s.act==="all"){a=hr*30;b=a+29;two=false}
+else if(s.act==="all"){a=hr*30;b=a+30;two=false}
 else if(s.act==="clr"){a=b=null;two=false}
 times()};
 codes()};
