@@ -544,7 +544,7 @@ function fire(lab){
 }
 function chk(){
  try{
-  if(active)return;
+  if(active||localStorage.getItem("ps_alm")==="0")return;
   const d=new Date(),m=d.getMinutes(),h=d.getHours();
   if(m<59)return;
   const id=today()+"@"+h;
@@ -564,6 +564,14 @@ function upd(){const ok=ac&&ac.state==="running";pill.style.display=ok?"none":"b
 function beep(){try{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=1500;g.gain.setValueAtTime(.6,t);g.gain.linearRampToValueAtTime(.0001,t+.25);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.3)}catch(e){}}
 pill.addEventListener("click",e=>{e.stopPropagation();unlock();setTimeout(()=>{upd();if(ac&&ac.state==="running")beep()},120)});
 setInterval(upd,1000);setTimeout(upd,300);
+
+const bell=document.createElement("button");bell.id="almb";
+bell.style.cssText="position:fixed;top:3px;right:4px;z-index:2147482500;width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.92);font-size:16px;line-height:1;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.3)";
+const bst=document.createElement("style");bst.textContent="#bar{padding-right:42px!important}";document.head.appendChild(bst);
+const alOn=()=>localStorage.getItem("ps_alm")!=="0";
+function paintBell(){bell.textContent=alOn()?"🔔":"🔕";bell.title=alOn()?"Alarm ON":"Alarm OFF";bell.style.opacity=alOn()?"1":".6"}
+bell.addEventListener("click",e=>{e.stopPropagation();const n=!alOn();localStorage.setItem("ps_alm",n?"1":"0");if(!n)stop();else{unlock();setTimeout(beep,120)}paintBell();toast(n?"🔔 Alarm ON":"🔕 Alarm OFF")});
+paintBell();document.body.appendChild(bell);
 setInterval(chk,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()});
 if(/[?&]alarm=test/.test(location.search))setTimeout(()=>fire("TEST"),1000);
