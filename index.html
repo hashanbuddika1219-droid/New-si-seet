@@ -482,24 +482,25 @@ const st=document.createElement("style");
 st.textContent="@keyframes alb{0%,49%{background:#d00000}50%,100%{background:#350000}}#alm{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;flex-direction:column;color:#fff;text-align:center;animation:alb .7s steps(1) infinite;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-family:sans-serif}#alm b{font-size:min(9vw,64px);padding:0 16px}#alm span{font-size:min(5vw,28px);margin-top:14px;padding:0 16px}";
 document.head.appendChild(st);
 const TONES={
- 1:{n:"Andon chime",c:2200,w:"square",vol:.45,decay:1,ev:[[0,0],[900,0]].flatMap(([r])=>[880,1109,1319,1760].map((f,k)=>({t:r+k*150,f:f,d:300,vd:150})))},
- 2:{n:"Factory horn",c:3200,w:"sawtooth",vol:.5,decay:0,ev:[{t:0,f:[460,690],d:700},{t:1000,f:[460,690],d:700}]},
- 3:{n:"Ring",c:2600,w:"square",vol:.4,decay:0,ev:[0,1000].flatMap(r=>Array.from({length:10},(_,k)=>({t:r+k*80,f:k%2?1500:1200,d:70})))}
+ 1:{n:"Andon chime",c:2200,w:"square",vol:1,decay:1,ev:[0,900].flatMap(r=>[1047,1319,1568,2093].map((f,k)=>({t:r+k*150,f:f,d:300,vd:150})))},
+ 2:{n:"Factory horn",c:3200,w:"sawtooth",vol:1,decay:0,ev:[{t:0,f:[800,1200,1600],d:700},{t:1000,f:[800,1200,1600],d:700}]},
+ 3:{n:"Ring",c:2600,w:"square",vol:.9,decay:0,ev:[0,1000].flatMap(r=>Array.from({length:10},(_,k)=>({t:r+k*80,f:k%2?1800:1400,d:70})))}
+ ,4:{n:"Loud siren",c:1000,w:"square",vol:1,decay:0,ev:[{t:0,f:[900,1350],f2:[2800,4200],d:500},{t:500,f:[2800,4200],f2:[900,1350],d:500,vd:20}]}
 };
-function tone(){const v=localStorage.getItem("ps_tone2");return TONES[v]?v:"2"}
-try{const q=location.search.match(/[?&]tone=([123])/);if(q)localStorage.setItem("ps_tone2",q[1])}catch(e){}
+function tone(){const v=localStorage.getItem("ps_tone3");return TONES[v]?v:"4"}
+try{const q=location.search.match(/[?&]tone=([1-4])/);if(q)localStorage.setItem("ps_tone3",q[1])}catch(e){}
 function siren(){
  unlock();
  const T=TONES[tone()],t0=Date.now();let bus=null,last=-1,vis=null;
- try{if(ac){bus=ac.createDynamicsCompressor();bus.connect(ac.destination)}}catch(er){}
+ try{if(ac){bus=ac.createGain();bus.gain.value=2.5;const sh=ac.createWaveShaper(),cv=new Float32Array(1024);for(let q=0;q<1024;q++){const x=q/512-1;cv[q]=Math.tanh(3*x)}sh.curve=cv;bus.connect(sh);sh.connect(ac.destination)}}catch(er){}
  const note=ev=>{
   if(!ac||!bus)return;
   try{
-   const t=ac.currentTime,d=ev.d/1000,g=ac.createGain();
-   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(T.vol,t+.006);
-   if(T.decay)g.gain.exponentialRampToValueAtTime(.0001,t+d);else{g.gain.setValueAtTime(T.vol,t+Math.max(.01,d-.03));g.gain.linearRampToValueAtTime(.0001,t+d)}
+   const t=ac.currentTime,d=ev.d/1000,g=ac.createGain(),pk=T.vol/([].concat(ev.f).length>1?1.6:1);
+   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(pk,t+.006);
+   if(T.decay)g.gain.exponentialRampToValueAtTime(.0001,t+d);else{g.gain.setValueAtTime(pk,t+Math.max(.01,d-.03));g.gain.linearRampToValueAtTime(.0001,t+d)}
    g.connect(bus);
-   [].concat(ev.f).forEach(f=>{const o=ac.createOscillator();o.type=T.w;o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+d+.03)});
+   [].concat(ev.f).forEach((f,ix)=>{const o=ac.createOscillator();o.type=T.w;o.frequency.setValueAtTime(f,t);if(ev.f2!==undefined)o.frequency.exponentialRampToValueAtTime([].concat(ev.f2)[ix],t+d);o.connect(g);o.start(t);o.stop(t+d+.03)});
   }catch(er){}
  };
  const tick=()=>{
@@ -527,7 +528,7 @@ function fire(lab){
   const h=e=>{
    block(e);
    const b=e.target.closest&&e.target.closest("button[data-t]");
-   if(b){localStorage.setItem("ps_tone2",b.dataset.t);if(stopSiren){stopSiren();stopSiren=null}siren();return}
+   if(b){localStorage.setItem("ps_tone3",b.dataset.t);if(stopSiren){stopSiren();stopSiren=null}siren();return}
    stop();
   };
   if(window.PointerEvent){ov.addEventListener("pointerdown",h);ov.addEventListener("click",block);ov.addEventListener("touchstart",block,{passive:false})}
@@ -545,7 +546,7 @@ function chk(){
  try{
   if(active)return;
   const d=new Date(),m=d.getMinutes(),h=d.getHours();
-  if(m<56)return;
+  if(m<59)return;
   const id=today()+"@"+h;
   if(localStorage.getItem(AK)===id)return;
   const i=(h-6+24)%24;
@@ -555,6 +556,14 @@ function chk(){
   fire(SH[Math.floor(i/8)].r[i%8]);
  }catch(e){}
 }
+
+const pill=document.createElement("button");pill.id="almp";pill.textContent="🔇 Alarm sound OFF – මෙතන touch කරන්න";
+pill.style.cssText="position:fixed;left:8px;bottom:8px;z-index:2147482000;background:#b45309;color:#fff;border:0;border-radius:20px;padding:9px 14px;font:600 13px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.45);display:none";
+document.body.appendChild(pill);
+function upd(){const ok=ac&&ac.state==="running";pill.style.display=ok?"none":"block"}
+function beep(){try{if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.value=1500;g.gain.setValueAtTime(.6,t);g.gain.linearRampToValueAtTime(.0001,t+.25);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.3)}catch(e){}}
+pill.addEventListener("click",e=>{e.stopPropagation();unlock();setTimeout(()=>{upd();if(ac&&ac.state==="running")beep()},120)});
+setInterval(upd,1000);setTimeout(upd,300);
 setInterval(chk,5000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()});
 if(/[?&]alarm=test/.test(location.search))setTimeout(()=>fire("TEST"),1000);
