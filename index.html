@@ -481,15 +481,37 @@ function unlock(){try{if(!ac){const C=window.AudioContext||window.webkitAudioCon
 const st=document.createElement("style");
 st.textContent="@keyframes alb{0%,49%{background:#d00000}50%,100%{background:#350000}}#alm{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;flex-direction:column;color:#fff;text-align:center;animation:alb .7s steps(1) infinite;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-family:sans-serif}#alm b{font-size:min(9vw,64px);padding:0 16px}#alm span{font-size:min(5vw,28px);margin-top:14px;padding:0 16px}";
 document.head.appendChild(st);
+const TONES={
+ 1:{n:"Andon chime",c:2200,w:"square",vol:.45,decay:1,ev:[[0,0],[900,0]].flatMap(([r])=>[880,1109,1319,1760].map((f,k)=>({t:r+k*150,f:f,d:300,vd:150})))},
+ 2:{n:"Factory horn",c:3200,w:"sawtooth",vol:.5,decay:0,ev:[{t:0,f:[460,690],d:700},{t:1000,f:[460,690],d:700}]},
+ 3:{n:"Ring",c:2600,w:"square",vol:.4,decay:0,ev:[0,1000].flatMap(r=>Array.from({length:10},(_,k)=>({t:r+k*80,f:k%2?1500:1200,d:70})))}
+};
+function tone(){const v=localStorage.getItem("ps_tone2");return TONES[v]?v:"2"}
+try{const q=location.search.match(/[?&]tone=([123])/);if(q)localStorage.setItem("ps_tone2",q[1])}catch(e){}
 function siren(){
- unlock();if(!ac)return;
- try{
-  const o=ac.createOscillator(),g=ac.createGain();o.type="square";g.gain.value=.35;o.connect(g);g.connect(ac.destination);o.start();
-  let hi=false;
-  const tick=()=>{try{o.frequency.setValueAtTime(hi?1000:650,ac.currentTime)}catch(e){}hi=!hi;if(ac.state==="suspended")ac.resume()};
-  tick();sirT=setInterval(tick,350);
-  stopSiren=()=>{clearInterval(sirT);try{o.stop()}catch(e){}try{o.disconnect();g.disconnect()}catch(e){}};
- }catch(e){}
+ unlock();
+ const T=TONES[tone()],t0=Date.now();let bus=null,last=-1,vis=null;
+ try{if(ac){bus=ac.createDynamicsCompressor();bus.connect(ac.destination)}}catch(er){}
+ const note=ev=>{
+  if(!ac||!bus)return;
+  try{
+   const t=ac.currentTime,d=ev.d/1000,g=ac.createGain();
+   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(T.vol,t+.006);
+   if(T.decay)g.gain.exponentialRampToValueAtTime(.0001,t+d);else{g.gain.setValueAtTime(T.vol,t+Math.max(.01,d-.03));g.gain.linearRampToValueAtTime(.0001,t+d)}
+   g.connect(bus);
+   [].concat(ev.f).forEach(f=>{const o=ac.createOscillator();o.type=T.w;o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+d+.03)});
+  }catch(er){}
+ };
+ const tick=()=>{
+  const el=(Date.now()-t0)%T.c;
+  if(ac&&ac.state==="suspended")try{ac.resume()}catch(er){}
+  T.ev.forEach(ev=>{const hit=last<=el?(ev.t>last&&ev.t<=el):(ev.t>last||ev.t<=el);if(hit)note(ev)});
+  last=el;
+  const v=T.ev.some(ev=>el>=ev.t&&el<ev.t+(ev.vd||ev.d));
+  if(v!==vis){vis=v;if(ov)ov.style.background=v?"#e00000":"#2a0000"}
+ };
+ tick();sirT=setInterval(tick,30);
+ stopSiren=()=>{clearInterval(sirT);try{if(bus)bus.disconnect()}catch(er){}};
 }
 function stop(){
  if(!active)return;active=false;
@@ -501,12 +523,21 @@ function fire(lab){
  if(active)return;active=true;
  if(!ov){
   ov=document.createElement("div");ov.id="alm";
-  const h=e=>{e.preventDefault();e.stopPropagation();stop()};
-  ov.addEventListener("pointerdown",h);ov.addEventListener("click",h);ov.addEventListener("touchstart",h,{passive:false});
+  const block=e=>{e.preventDefault();e.stopPropagation()};
+  const h=e=>{
+   block(e);
+   const b=e.target.closest&&e.target.closest("button[data-t]");
+   if(b){localStorage.setItem("ps_tone2",b.dataset.t);if(stopSiren){stopSiren();stopSiren=null}siren();return}
+   stop();
+  };
+  if(window.PointerEvent){ov.addEventListener("pointerdown",h);ov.addEventListener("click",block);ov.addEventListener("touchstart",block,{passive:false})}
+  else{ov.addEventListener("touchstart",h,{passive:false});ov.addEventListener("click",h)}
   document.body.appendChild(ov);
  }
- ov.innerHTML="<b>⚠ DATA ENTER කරන්න ⚠</b><span>"+lab+" – touch කරන්න</span>";
- ov.style.display="flex";
+ let html="<b>⚠ DATA ENTER කරන්න ⚠</b><span>"+lab+" – touch කරන්න</span>";
+ if(lab==="TEST")html+='<div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:0 12px">'+Object.keys(TONES).map(k=>'<button data-t="'+k+'" style="font-size:18px;padding:12px 16px;border-radius:10px;border:2px solid #fff;background:rgba(0,0,0,.45);color:#fff">'+k+" · "+TONES[k].n+"</button>").join("")+'</div><span style="font-size:15px">බොත්තමක් ඔබලා tone එක අහන්න (save වෙනවා). වෙන තැනක touch කළොත් නවතිනවා.</span>';
+ ov.innerHTML=html;
+ ov.style.animation="none";ov.style.display="flex";
  siren();
  try{if(navigator.vibrate){navigator.vibrate([400,200,400]);vibT=setInterval(()=>navigator.vibrate([400,200,400]),1500)}}catch(e){}
 }
