@@ -135,7 +135,7 @@ const FB=(()=>{
  function uid6(){return by()}
  return{bkq,bkFlush,bkPull,uid6,push,del,watch,ensureP,setLock,removeLock,moveLock,can,history,dateDocs,logs}
 })();
-const TW=1220,SCOL=["#1f5fbf","#6d28d9","#0f766e"],CODES=["A Packing Stopped","B Delayed Start","C Machine Stop","D Lunch & Tea Break","E Envelop Unit","F Stapler Gun Bag side","G Stapler Gun Tag","H Thread Unite","I Crimping Unit","J Bag Gripper","K Bag Folding Unit","L Tag Break","M Tag Unit","N Paper Scissor","O Paper Break","P Center Wheel","Q Dosing Unit","R Bag Counter","S Electrical Failures","T Thread Cutter/pipe","U Bag Counter Unit","V Bottom Folder","W No Tea / No Materials","X Non Planned speed loss","Y Planned speed loss","Z Power Cuts","FP Filter Paper change","AW Wire change","TG Tag change","TD Thread change","EV Envelop change","PO PRO/Changeover","MC Mach/Change over","NPO Not Planned PRO/Changeover","NMC Not Planned Mach/Change over","PM PM","HR HR","NW NW","MS MS"];
+const TW=1220,SCOL=["#1f5fbf","#6d28d9","#0f766e"],CODES=["A Packing Stopped","B Delayed Start","C Machine Stop","D Lunch & Tea Break","E Envelop Unit","F Stapler Gun Bag side","G Stapler Gun Tag","H Thread Unite","I Crimping Unit","J Bag Gripper","K Bag Folding Unit","L Tag Break","M Tag Unit","N Paper Scissor","O Paper Break","P Center Wheel","Q Dosing Unit","R Bag Counter","S Electrical Failures","T Thread Cutter/pipe","U Bag Counter Unit","V Bottom Folder","W No Tea / No Materials","X Non Planned speed loss","Y Planned speed loss","Z Power Cuts","FP Filter Paper change","AW Wire change","TG Tag change","TD Thread change","EV Envelop change","PO PRO/Changeover","MC Mach/Change over","NPO Not Planned PRO/Changeover","NMC Not Planned Mach/Change over","NPM Not Planned Maintenance","PM PM","HR HR","NW NW","MS MS"];
 const SH=[{n:"Day 06.00am – 02.00pm",r:["06.00-07.00","07.00-08.00","08.00-09.00","09.00-10.00","10.00-11.00","11.00-12.00","12.00-13.00","13.00-14.00"]},{n:"Evening 02.00pm – 10.00pm",r:["14.00-15.00","15.00-16.00","16.00-17.00","17.00-18.00","18.00-19.00","19.00-20.00","20.00-21.00","21.00-22.00"]},{n:"Night 10.00pm – 06.00am",r:["22.00-23.00","23.00-24.00","24.00-01.00","01.00-02.00","02.00-03.00","03.00-04.00","04.00-05.00","05.00-06.00"]}];
 const HALF=new Set([]),$=s=>document.querySelector(s),esc=s=>String(s==null?"":s).replace(/"/g,"&quot;").replace(/</g,"&lt;"),num=x=>+String(x).replace(/[^\d.]/g,"")||0;
 let P=[],PP=[],H={},rm=0,er0="",S,key,sel=null,selT=null,rng=false,pend=null,mode="auto",z=1,T=[],fitS=1,edited=false;
@@ -471,4 +471,61 @@ addEventListener("resize",layout);
 let last={};try{last=JSON.parse(LS.getItem("ps_last"))||{}}catch(e){}
 PP=last.p||[];S=fresh(today(),last.m||"PT 01",last.sp||140);
 open_(today(),last.m||"PT 01",last.sp||140);
+
+/* ===== Hourly data-entry alarm: from xx:56 until touched ===== */
+(function(){
+let ac=null,sirT=0,vibT=0,ov=null,active=false,stopSiren=null;
+const AK="ps_alk";
+function unlock(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}if(ac&&ac.state==="suspended")ac.resume()}catch(e){}}
+["pointerdown","touchstart","keydown"].forEach(ev=>document.addEventListener(ev,unlock,{passive:true}));
+const st=document.createElement("style");
+st.textContent="@keyframes alb{0%,49%{background:#d00000}50%,100%{background:#350000}}#alm{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;flex-direction:column;color:#fff;text-align:center;animation:alb .7s steps(1) infinite;touch-action:manipulation;user-select:none;-webkit-user-select:none;font-family:sans-serif}#alm b{font-size:min(9vw,64px);padding:0 16px}#alm span{font-size:min(5vw,28px);margin-top:14px;padding:0 16px}";
+document.head.appendChild(st);
+function siren(){
+ unlock();if(!ac)return;
+ try{
+  const o=ac.createOscillator(),g=ac.createGain();o.type="square";g.gain.value=.35;o.connect(g);g.connect(ac.destination);o.start();
+  let hi=false;
+  const tick=()=>{try{o.frequency.setValueAtTime(hi?1000:650,ac.currentTime)}catch(e){}hi=!hi;if(ac.state==="suspended")ac.resume()};
+  tick();sirT=setInterval(tick,350);
+  stopSiren=()=>{clearInterval(sirT);try{o.stop()}catch(e){}try{o.disconnect();g.disconnect()}catch(e){}};
+ }catch(e){}
+}
+function stop(){
+ if(!active)return;active=false;
+ if(ov)ov.style.display="none";
+ clearInterval(vibT);try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}
+ if(stopSiren){stopSiren();stopSiren=null}
+}
+function fire(lab){
+ if(active)return;active=true;
+ if(!ov){
+  ov=document.createElement("div");ov.id="alm";
+  const h=e=>{e.preventDefault();e.stopPropagation();stop()};
+  ov.addEventListener("pointerdown",h);ov.addEventListener("click",h);ov.addEventListener("touchstart",h,{passive:false});
+  document.body.appendChild(ov);
+ }
+ ov.innerHTML="<b>⚠ DATA ENTER කරන්න ⚠</b><span>"+lab+" – touch කරන්න</span>";
+ ov.style.display="flex";
+ siren();
+ try{if(navigator.vibrate){navigator.vibrate([400,200,400]);vibT=setInterval(()=>navigator.vibrate([400,200,400]),1500)}}catch(e){}
+}
+function chk(){
+ try{
+  if(active)return;
+  const d=new Date(),m=d.getMinutes(),h=d.getHours();
+  if(m<56)return;
+  const id=today()+"@"+h;
+  if(localStorage.getItem(AK)===id)return;
+  const i=(h-6+24)%24;
+  const done=S&&S.date===today()&&S.r&&S.r[i]&&String(S.r[i].r||"").trim()!=="";
+  localStorage.setItem(AK,id);
+  if(done)return;
+  fire(SH[Math.floor(i/8)].r[i%8]);
+ }catch(e){}
+}
+setInterval(chk,5000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()});
+if(/[?&]alarm=test/.test(location.search))setTimeout(()=>fire("TEST"),1000);
+})();
 </script></body></html>
