@@ -188,29 +188,30 @@ function chain(x){
  return{rows,sh:shs}
 }
 function orderTotals(){
- const map={},lbl={},act={};
+ const map={},lbl={},act={},scr={},own={};
  const reg=nm=>{const kn=nm.toLowerCase();if(!lbl[kn])lbl[kn]=nm;if(map[kn]===undefined)map[kn]=0;return kn};
  Object.keys(localStorage).filter(k=>k.startsWith("ps1:")).sort().forEach(k=>{
   const d=k.slice(4,14),m=k.slice(15);const lp=pj("ps_p:"+d);
   if(lp&&!lp.includes(m))return;const x=k===key?S:pj(k);
   if(!x||!x.r)return;const C=chain(x);
-  if(d===S.date)C.sh.forEach(q=>q.segs.forEach(g=>{if(g.nm)act[reg(g.nm)]=1}));
-  C.rows.forEach(rec=>{if(rec.has){const nm=C.sh[rec.k].segs[rec.seg].nm;if(nm){const kn=reg(nm);map[kn]+=rec.o}}});
+  C.sh.forEach(q=>q.segs.forEach(g=>{if(g.nm){const kn=reg(g.nm);if(d===S.date)act[kn]=1;(own[kn]=own[kn]||new Set()).add(m)}}));
+  C.rows.forEach(rec=>{const nm=C.sh[rec.k].segs[rec.seg].nm;if(nm){const kn=reg(nm);if(rec.has)map[kn]+=rec.o;if(rec.hasS)scr[kn]=(scr[kn]||0)+rec.so}});
  });
- return{map,lbl,act};
+ return{map,lbl,act,scr,own};
 }
+const ordNet=(kn,map,scr,oc)=>Math.max(0,(map[kn]||0)-(oc[kn]||0)-Math.max(0,(scr[kn]||0)-(oc["~s~"+kn]||0)));
 function renderTea(){
- const{map,lbl,act}=orderTotals(),oc=getOC(),tb=$("#teabar");
- const keys=Object.keys(map).filter(kn=>Math.max(0,(map[kn]||0)-(oc[kn]||0))>0||act[kn]);
+ const{map,lbl,act,scr}=orderTotals(),oc=getOC(),tb=$("#teabar");
+ const keys=Object.keys(map).filter(kn=>ordNet(kn,map,scr,oc)>0||act[kn]);
  if(!keys.length){tb.style.display="none";tb.innerHTML="";return}
  tb.style.display="flex";
- tb.innerHTML=keys.map(kn=>{const raw=map[kn]||0,cur=Math.max(0,raw-(oc[kn]||0));return`<div class="chip"><span class="onm">📦 ${esc(lbl[kn])}:</span> <b>${cur.toLocaleString()}</b> <button data-tk="${esc(kn)}" data-tl="${esc(lbl[kn])}" data-tr="${raw}">Order Complete</button></div>`}).join("");
+ tb.innerHTML=keys.map(kn=>{const raw=map[kn]||0,sc=scr[kn]||0,cur=ordNet(kn,map,scr,oc),dm=Math.max(0,sc-(oc["~s~"+kn]||0));return`<div class="chip"><span class="onm">📦 ${esc(lbl[kn])}:</span> <b>${cur.toLocaleString()}</b>${dm?` <span style="font-size:11px;color:var(--bad)">(−${dm.toLocaleString()} damage)</span>`:""} <button data-tk="${esc(kn)}" data-tl="${esc(lbl[kn])}" data-tr="${raw}" data-ts="${sc}">Order Complete</button></div>`}).join("");
 }
-function confirmOrderComplete(kn,label,raw){
- if(!requireEdit())return;const pm=$("#pinmod");
+function confirmOrderComplete(kn,label,raw,sc){
+ if(!requireEdit())return;const bl=[...(orderTotals().own[kn]||[])].filter(m=>hasLock(m)&&!isUnlocked(m));if(bl.length){toast("ඒ Order එක ඇඩ් කරපු page එකේ ("+bl.join(", ")+") අයිතිකරුට විතරයි Complete කරන්න පුළුවන් — මුලින් ඒ page එක Unlock කරන්න");return}const pm=$("#pinmod");
  pm.innerHTML=`<div class="box"><h3>✅ Order Complete</h3><p><b>${esc(label)}</b> — Are you sure?<br><span style="color:var(--mu)">(Count will reset to 0. Sheet data will NOT be deleted.)</span></p><div class="row"><button id="ocno">No</button><button id="ocyes" style="background:var(--ok);color:#fff;border-color:var(--ok)">Yes</button></div></div>`;
  pm.style.display="flex";$("#ocno").onclick=closePinModal;
- $("#ocyes").onclick=()=>{const oc=getOC();oc[kn]=raw;try{LS.setItem("ps_oc",JSON.stringify(oc))}catch(e){}closePinModal();renderTea();toast(label+" reset to 0 ✓")};
+ $("#ocyes").onclick=()=>{const oc=getOC();oc[kn]=raw;oc["~s~"+kn]=sc||0;try{LS.setItem("ps_oc",JSON.stringify(oc))}catch(e){}closePinModal();renderTea();toast(label+" reset to 0 ✓")};
 }
 function applyLock(){const m=S?S.machine:"",locked=hasLock(m),un=isUnlocked(m);document.querySelectorAll("#mc,#sp,#op,#sop,#st input,#st textarea").forEach(el=>el.readOnly=!un);const b=$("#lk");if(b){if(!locked){b.textContent="🔓 No Lock";b.className=""}else if(un){b.textContent="🔓 Lock "+m;b.className="unlocked"}else{b.textContent="🔒 "+m+" · Unlock";b.className="locked"}}}
 function closePinModal(){const m=$("#pinmod");if(m){m.style.display="none";m.innerHTML="";m.onclick=null}}
@@ -307,8 +308,8 @@ function xsummary(pg){
   rows.push(row(rN,[xcell("A"+rN,x.machine,2),xcell("B"+rN,sb[0].tot,3),xcell("C"+rN,sb[1].tot,3),xcell("D"+rN,sb[2].tot,3),xcell("E"+rN,gt,10,`SUM(B${rN}:D${rN})`),xcell("F"+rN,sc,3),xcell("G"+rN,ls,4),xcell("H"+rN,bd,9)]));rN++;
  });
  if(pg.length){const eR=rN-1;rows.push(row(rN,[xcell("A"+rN,"FACTORY TOTAL",10),xcell("B"+rN,"",10,`SUM(B4:B${eR})`),xcell("C"+rN,"",10,`SUM(C4:C${eR})`),xcell("D"+rN,"",10,`SUM(D4:D${eR})`),xcell("E"+rN,"",10,`SUM(E4:E${eR})`),xcell("F"+rN,"",10,`SUM(F4:F${eR})`),xcell("G"+rN,"",10,`SUM(G4:G${eR})`)]));rN+=2}
- const{map,lbl,act}=orderTotals(),oc=getOC(),ok=Object.keys(map).filter(kn=>Math.max(0,(map[kn]||0)-(oc[kn]||0))>0||act[kn]);
- if(ok.length){rows.push(row(rN,[xcell("A"+rN,"Order No",1),xcell("B"+rN,"Active T-Bags",1),xcell("C"+rN,"Total Packed",1)]));rN++;ok.forEach(kn=>{const raw=map[kn]||0,cur=Math.max(0,raw-(oc[kn]||0));rows.push(row(rN,[xcell("A"+rN,lbl[kn],11),xcell("B"+rN,cur,10),xcell("C"+rN,raw,3)]));rN++})}
+ const{map,lbl,act,scr}=orderTotals(),oc=getOC(),ok=Object.keys(map).filter(kn=>ordNet(kn,map,scr,oc)>0||act[kn]);
+ if(ok.length){rows.push(row(rN,[xcell("A"+rN,"Order No",1),xcell("B"+rN,"Active T-Bags",1),xcell("C"+rN,"Total Packed",1),xcell("D"+rN,"Damage (scrap)",1)]));rN++;ok.forEach(kn=>{const raw=map[kn]||0,cur=ordNet(kn,map,scr,oc);rows.push(row(rN,[xcell("A"+rN,lbl[kn],11),xcell("B"+rN,cur,10),xcell("C"+rN,raw,3),xcell("D"+rN,scr[kn]||0,3)]));rN++})}
  const W=[20,15,16,15,15,12,13,44];
  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${W.map((w,j)=>`<col min="${j+1}" max="${j+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.join("")}</sheetData><mergeCells count="1"><mergeCell ref="A1:H1"/></mergeCells></worksheet>`
 }
@@ -425,7 +426,7 @@ function askConfirm(m,title,msg,btn,onOk){const lk=hasLock(m),pm=$("#pinmod");
  const go=()=>{if(lk){const a=$("#pr").value.trim(),er=$("#perr");if(!/^\d{4}$/.test(a)){er.textContent="අංක 4ක් ඇතුළත් කරන්න";return}if(pinHash(a)!==mpins[m]){er.textContent="❌ වැරදි Code එකක්";$("#pr").value="";$("#pr").focus();return}}if(S.machine!==m){closePinModal();return}closePinModal();onOk()};
  $("#prm").onclick=go;if(lk)$("#pr").onkeydown=e=>{if(e.key==="Enter")go()};$("#pcnl").onclick=closePinModal}
 function confirmRemovePage(m){askConfirm(m,"🗑 Remove Page: "+esc(m),`<b>${esc(m)}</b> page එක list එකෙන් අයින් වෙනවා. <b>Data මැකෙන්නේ නැහැ</b> — ඕනෑම වෙලාවක 🕘 History → ➕ ${esc(m)} එකෙන් ආපහු ගන්න පුළුවන්.`,"🗑 Remove",()=>{if(P.length<2||!P.includes(m))return;if(edited)save();P.splice(P.indexOf(m),1);delete H[m];saveH();sl(S.date,1);open_(S.date,vis()[0]||P[0],S.speed);toast(m+" page removed ✓ (data ආරක්ෂිතයි)")})}
-$("#teabar").onclick=e=>{const b=e.target.closest("button[data-tk]");if(!b)return;confirmOrderComplete(b.dataset.tk,b.dataset.tl,+b.dataset.tr||0)};
+$("#teabar").onclick=e=>{const b=e.target.closest("button[data-tk]");if(!b)return;confirmOrderComplete(b.dataset.tk,b.dataset.tl,+b.dataset.tr||0,+b.dataset.ts||0)};
 $("#lk").onclick=()=>{const m=S.machine;if(!hasLock(m)){openTabLock(m);return}if(isUnlocked(m)){localStorage.removeItem("ps_mok:"+m);applyLock();renderTabs(m);toast(m+" Locked (View only)")}else showUnlockMachine(m,false)};
 $("#cfg").onclick=renderSet;
 document.head.insertAdjacentHTML("beforeend","<style>#ch .ab{transform-box:fill-box;transform-origin:bottom;animation:abg 7s cubic-bezier(.2,.8,.2,1) 1 both}#ch .al{animation:alf 7s ease 1 both}@keyframes abg{0%{transform:scaleY(0)}16%,100%{transform:scaleY(1)}}@keyframes alf{0%,12%{opacity:0}24%,100%{opacity:1}}@keyframes adm{to{stroke-dashoffset:-10}}@keyframes pcp{from{opacity:.55}to{opacity:1}}@media(prefers-reduced-motion:reduce){#ch .ab,#ch .al,#ch .ad,#ch .pc{animation:none}}</style>");document.head.insertAdjacentHTML("beforeend","<style>#fbs{display:inline-flex;align-items:center;gap:6px}#fbs[data-c=on]{color:#16a34a!important}#fbs[data-c=on]{position:relative}#fbs[data-c=on]::before{content:'';width:9px;height:9px;border-radius:50%;background:#16a34a}#fbs[data-c=on]::after{content:'';position:absolute;left:0;top:calc(50% - 4.5px);width:9px;height:9px;border-radius:50%;background:#16a34a;opacity:.6}#fbs[data-c=cn]::before{content:'';width:10px;height:10px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:lvs .8s linear infinite}@keyframes lvp{from{transform:scale(1);opacity:.6}to{transform:scale(2.8);opacity:0}}@keyframes lvs{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#fbs::before,#fbs::after{animation:none!important}}</style>");(()=>{const e=document.getElementById("fbs");if(!e)return;const f=()=>{const t=e.textContent,c=/live/.test(t)?"on":/connecting/.test(t)?"cn":"";if(e.dataset.c!==c)e.dataset.c=c};f();new MutationObserver(f).observe(e,{childList:true,characterData:true,subtree:true})})();
